@@ -7,14 +7,30 @@
  *   - Streams back SSE events from the AI pipeline
  */
 
+const requireAuth = require("../middleware/auth");
 const express = require("express");
 const router = express.Router();
 
-router.post("/plan", async (req, res) => {
-  const { query, threadId = "default_user" } = req.body;
+router.post("/plan", requireAuth, async (req, res) => {
+  // Ensures every LangGraph thread belongs to the authenticated Supabase user.
+  const { query } = req.body;
+  const requestedThreadId =
+    typeof req.body.threadId === "string" ? req.body.threadId.trim() : "";
+
+  const threadId = requestedThreadId || req.user.id;
+
+  // Rejects attempts to access another user's LangGraph thread.
+  if (
+    threadId !== req.user.id &&
+    !threadId.startsWith(`${req.user.id}_`)
+  ) {
+    return res.status(403).json({
+      error: "You are not authorized to access this conversation.",
+    });
+  }
   const AI_SERVICE_URL = req.app.locals.AI_SERVICE_URL;
 
-  if (!query || !query.trim()) {
+  if (typeof query !== "string" || !query.trim()) {
     return res.status(400).json({ error: "Query is required" });
   }
 

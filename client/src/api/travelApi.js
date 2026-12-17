@@ -3,6 +3,7 @@
  * Connects to the Express backend which proxies to FastAPI.
  * Uses Server-Sent Events for real-time agent streaming.
  */
+import { supabase } from "../lib/supabase";
 
 const API_BASE = "http://localhost:3001";
 
@@ -23,9 +24,21 @@ export function streamTravelPlan(query, threadId, callbacks) {
 
   (async () => {
     try {
+      // Retrieves the current Supabase access token so the backend can verify the user.
+      const {
+        data: { session },
+        error,
+      } = await supabase.auth.getSession();
+
+      if (error || !session) {
+        throw new Error("Your session has expired. Please log in again.");
+      }
       const response = await fetch(`${API_BASE}/api/travel/plan`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify({ query, threadId }),
         signal: controller.signal,
       });

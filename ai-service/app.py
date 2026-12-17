@@ -83,6 +83,7 @@ async def plan_event_generator(query: str, thread_id: str):
         "flight_results": "",
         "hotel_results": "",
         "itinerary": "",
+        "final_plan": {},
         "llm_calls": 0,
     }
 
@@ -117,6 +118,7 @@ async def plan_event_generator(query: str, thread_id: str):
         "hotel_results": "",
         "itinerary": "",
         "final_response": "",
+        "final_plan": {},
         "llm_calls": 0,
     }
 
@@ -145,8 +147,11 @@ async def plan_event_generator(query: str, thread_id: str):
                     agent_data = state_update.get("itinerary", "")
                     collected["itinerary"] = agent_data
                 elif node_name == "final_agent":
-                    msgs = state_update.get("messages", [])
-                    agent_data = msgs[-1].content if msgs else ""
+                    final_plan = state_update.get("final_plan", {})
+                    collected["final_plan"] = final_plan
+
+                    # Keeps the existing agent progress event compatible with the frontend.
+                    agent_data = json.dumps(final_plan, ensure_ascii=False)
                     collected["final_response"] = agent_data
 
                 collected["llm_calls"] = state_update.get("llm_calls", collected["llm_calls"])
@@ -173,6 +178,7 @@ async def plan_event_generator(query: str, thread_id: str):
                 "hotel_results": collected["hotel_results"],
                 "itinerary": collected["itinerary"],
                 "final_response": collected["final_response"],
+                "final_plan": collected["final_plan"],
                 "llm_calls": collected["llm_calls"],
             }),
         }

@@ -6,6 +6,7 @@ Each agent node updates the shared TravelState and can be streamed.
 """
 
 import os
+import json
 from typing import TypedDict, Annotated
 import operator
 
@@ -39,6 +40,27 @@ _fallbacks = [
     ChatGroq(model="qwen/qwen3.8-27b", temperature=0.7),
 ]
 llm = _primary_llm.with_fallbacks(_fallbacks)
+# Uses a larger output allowance for generating complete structured travel plans.
+_final_primary_llm = ChatGroq(
+    model=GROQ_MODEL,
+    temperature=0.2,
+    max_tokens=8192,
+)
+
+_final_fallbacks = [
+    ChatGroq(
+        model="openai/gpt-oss-20b",
+        temperature=0.2,
+        max_tokens=8192,
+    ),
+    ChatGroq(
+        model="qwen/qwen3.8-27b",
+        temperature=0.2,
+        max_tokens=8192,
+    ),
+]
+
+final_llm = _final_primary_llm.with_fallbacks(_final_fallbacks)
 
 
 # ── State ────────────────────────────────────────────────────────────────────
@@ -48,6 +70,7 @@ class TravelState(TypedDict):
     flight_results: str
     hotel_results: str
     itinerary: str
+    final_plan: dict
     llm_calls: int
 
 
@@ -107,39 +130,274 @@ Please include:
         "llm_calls": state.get("llm_calls", 0) + 1,
     }
 
+FINAL_PLAN_SCHEMA = {
+    "title": "travel_plan",
+    "type": "object",
+    "properties": {
+        "trip_overview": {
+            "type": "object",
+            "properties": {
+                "destination": {"type": "string"},
+                "duration": {"type": "string"},
+                "travelers": {"type": "string"},
+                "summary": {"type": "string"},
+            },
+            "required": ["destination", "duration", "travelers", "summary"],
+            "additionalProperties": False,
+        },
+        "transportation": {
+            "type": "object",
+            "properties": {
+                "flights": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "airline": {"type": "string"},
+                            "route": {"type": "string"},
+                            "departure": {"type": "string"},
+                            "arrival": {"type": "string"},
+                            "price": {"type": "string"},
+                            "booking_url": {"type": "string"},
+                        },
+                        "required": [
+                            "airline", "route", "departure",
+                            "arrival", "price", "booking_url"
+                        ],
+                        "additionalProperties": False,
+                    },
+                },
+                "trains": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string"},
+                            "route": {"type": "string"},
+                            "duration": {"type": "string"},
+                            "price": {"type": "string"},
+                            "booking_url": {"type": "string"},
+                        },
+                        "required": [
+                            "name", "route", "duration",
+                            "price", "booking_url"
+                        ],
+                        "additionalProperties": False,
+                    },
+                },
+                "recommendation": {"type": "string"},
+            },
+            "required": ["flights", "trains", "recommendation"],
+            "additionalProperties": False,
+        },
+        "hotels": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "location": {"type": "string"},
+                    "price": {"type": "string"},
+                    "rating": {"type": "string"},
+                    "amenities": {"type": "array", "items": {"type": "string"}},
+                    "booking_url": {"type": "string"},
+                },
+                "required": [
+                    "name", "location", "price", "rating",
+                    "amenities", "booking_url"
+                ],
+                "additionalProperties": False,
+            },
+        },
+        "itinerary": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "day": {"type": "integer"},
+                    "title": {"type": "string"},
+                    "activities": {"type": "array", "items": {"type": "string"}},
+                    "estimated_cost": {"type": "string"},
+                },
+                "required": ["day", "title", "activities", "estimated_cost"],
+                "additionalProperties": False,
+            },
+        },
+        "budget": {
+            "type": "object",
+            "properties": {
+                "flight_based": {"type": "string"},
+                "train_based": {"type": "string"},
+                "currency": {"type": "string"},
+            },
+            "required": ["flight_based", "train_based", "currency"],
+            "additionalProperties": False,
+        },
+        "travel_tips": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+    },
+    "required": [
+        "trip_overview", "transportation", "hotels",
+        "itinerary", "budget", "travel_tips"
+    ],
+    "additionalProperties": False,
+}
 
 def final_agent(state: TravelState):
-    """Combine all results into a polished final travel plan with flight and train choices."""
+    """Combine agent research into a structured JSON travel plan for frontend rendering."""
+
     final_prompt = f"""
-Generate a comprehensive, well-organized final travel plan that combines all the information below.
+    Create a comprehensive travel plan using the research below.
 
-Format it with clear sections:
-1. Trip Overview
-2. Transportation: Flights & Train Options (Provide a clear side-by-side comparison of Flights vs. Trains with approximate fares, travel times, and routes so the user can choose their preferred travel mode)
-3. Hotel Recommendations
-4. Day-by-Day Itinerary
-5. Budget Summary (Provide budget breakdowns for both flight-based and train-based travelers)
-6. Travel Tips
+    Return ONLY one valid JSON object. Do not use Markdown fences or add text outside JSON.
 
-Transit Details (Flights & Trains):
-{state['flight_results']}
+    Use exactly this structure:
 
-Hotels:
-{state['hotel_results']}
+    {{
+    "trip_overview": {{
+        "destination": "string",
+        "duration": "string",
+        "travelers": "string",
+        "summary": "string"
+    }},
+    "transportation": {{
+        "flights": [
+        {{
+            "airline": "string",
+            "route": "string",
+            "departure": "string",
+            "arrival": "string",
+            "price": "string",
+            "booking_url": "string"
+        }}
+        ],
+        "trains": [
+        {{
+            "name": "string",
+            "route": "string",
+            "duration": "string",
+            "price": "string",
+            "booking_url": "string"
+        }}
+        ],
+        "recommendation": "string"
+    }},
+    "hotels": [
+        {{
+        "name": "string",
+        "location": "string",
+        "price": "string",
+        "rating": "string",
+        "amenities": ["string"],
+        "booking_url": "string"
+        }}
+    ],
+    "itinerary": [
+        {{
+        "day": 1,
+        "title": "string",
+        "activities": ["string"],
+        "estimated_cost": "string"
+        }}
+    ],
+    "budget": {{
+        "flight_based": "string",
+        "train_based": "string",
+        "currency": "INR"
+    }},
+    "travel_tips": ["string"]
+    }}
 
-Itinerary:
-{state['itinerary']}
+    Rules:
+    - Use the supplied research; do not invent real flight schedules, prices, hotel availability or booking URLs.
+    - Use "Not available" when a detail is missing.
+    - Use empty arrays when no reliable options are found.
+    - Keep estimated costs clearly identified as estimates.
+    - Adapt the itinerary to the user's requested destination and duration.
+    - Include both flight and train options when relevant.
+    - Return valid JSON with the exact keys and types shown above.
+    - Every property must be separated by a comma.
+    - Use double quotes for all JSON keys and string values.
+    - Never include trailing commas.
+    - Escape quotation marks and special characters inside strings.
+    - Do not include newline characters directly inside JSON string values.
+    - Do not add comments or explanatory text.
+    - Before responding, verify that the complete output can be parsed by Python json.loads().
 
-Original request: {state['user_query']}
-"""
-    response = llm.invoke([
-        SystemMessage(content="You are a senior travel consultant. Produce a polished, comprehensive travel plan featuring full flight and train choices."),
+    TRANSIT RESEARCH:
+    {state['flight_results']}
+
+    HOTEL RESEARCH:
+    {state['hotel_results']}
+
+    ITINERARY RESEARCH:
+    {state['itinerary']}
+
+    ORIGINAL USER REQUEST:
+    {state['user_query']}
+    """
+
+    # Enforces the exact travel-plan schema using Groq's constrained JSON generation.
+    structured_llm = final_llm.with_structured_output(
+        FINAL_PLAN_SCHEMA,
+        method="json_schema",
+        strict=True,
+    )
+
+    final_plan = structured_llm.invoke([
+        SystemMessage(
+            content="You are a travel planning data assistant. Return accurate travel information."
+        ),
         HumanMessage(content=final_prompt),
     ])
+
+    # Extracts the JSON object from the LLM response and validates its syntax.
+    # content = response.content.strip()
+    # # Displays response size and token usage to diagnose possible output truncation.
+    # print("\n📊 Final agent response length:", len(content))
+    # print("📊 Final agent usage:", response.usage_metadata)
+    # print("📊 Final agent response metadata:", response.response_metadata)
+    # print("📊 Final agent ending:", repr(content[-300:]))
+
+    # if content.startswith("```"):
+    #     content = content.split("\n", 1)[1]
+    #     content = content.rsplit("```", 1)[0].strip()
+
+    # start = content.find("{")
+    # end = content.rfind("}") + 1
+
+    # if start == -1 or end <= start:
+    #     raise ValueError("Final agent did not return a valid JSON object.")
+
+    # try:
+    #     final_plan = json.loads(content[start:end])
+    # except json.JSONDecodeError as e:
+    #     # Prints the exact location and nearby content when the LLM generates invalid JSON.
+    #     print("\n❌ Invalid JSON generated by final_agent")
+    #     print(f"Error: {e}")
+    #     print(f"Line: {e.lineno}, Column: {e.colno}")
+    #     # Displays raw characters around the parsing failure.
+    #     print("\n🔍 Raw JSON around error:")
+    #     print(repr(content[start:end][max(0, e.pos - 200):e.pos + 200]))
+
+    #     lines = content[start:end].splitlines()
+    #     error_line = e.lineno
+
+    #     for i in range(max(0, error_line - 4), min(len(lines), error_line + 3)):
+    #         print(f"{i + 1}: {lines[i]}")
+
+    #     raise
+
     return {
-        "messages": [response],
+        "final_plan": final_plan,
+        "messages": [
+            AIMessage(content=json.dumps(final_plan, ensure_ascii=False))
+        ],
         "llm_calls": state.get("llm_calls", 0) + 1,
     }
+
 
 
 from langgraph.checkpoint.memory import MemorySaver
