@@ -7,10 +7,11 @@
  *   - Streams back SSE events from the AI pipeline
  */
 
+const requireAuth = require("../middleware/auth");
 const express = require("express");
 const router = express.Router();
 
-router.post("/plan", async (req, res) => {
+router.post("/plan", requireAuth, async (req, res) => {
   const { query, threadId = "default_user" } = req.body;
   const AI_SERVICE_URL = req.app.locals.AI_SERVICE_URL;
 

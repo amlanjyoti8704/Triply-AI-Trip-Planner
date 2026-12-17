@@ -1,4 +1,6 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import Auth from "./components/Auth";
+import { supabase } from "./lib/supabase";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import TripForm from "./components/TripForm";
@@ -22,10 +24,45 @@ export default function App() {
   const [error, setError] = useState(null);
   const [lastQuery, setLastQuery] = useState("");
   const [lastThreadId, setLastThreadId] = useState("");
-  const [threadId, setThreadId] = useState("user_2004");
+  const [threadId, setThreadId] = useState("");
   const [activeFormQuery, setActiveFormQuery] = useState("");
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
   const abortRef = useRef(null);
+
+  // Restores the existing Supabase session and listens for login/logout changes.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Initializes the LangGraph memory thread using the authenticated user's unique Supabase ID.
+  useEffect(() => {
+    if (user?.id) {
+      setThreadId(user.id);
+    }
+  }, [user?.id]);
+
+  // Signs the current user out and lets the auth listener update the application state.
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      setError(error.message);
+    }
+  };
 
   const handleAbort = () => {
     if (abortRef.current) {
@@ -35,8 +72,9 @@ export default function App() {
     setIsLoading(false);
   };
 
+  // Creates a new memory thread scoped to the currently authenticated user.
   const handleNewThread = () => {
-    const newId = `user_${Math.random().toString(36).substring(2, 8)}`;
+    const newId = `${user.id}_${crypto.randomUUID()}`;
     setThreadId(newId);
   };
 
@@ -113,6 +151,18 @@ export default function App() {
     abortRef.current = abort;
   };
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-dark-950 text-white flex items-center justify-center">
+        Checking session...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Auth />;
+  }
+
   return (
     <div className="min-h-screen w-full bg-dark-950 text-white relative selection:bg-brand-500/30 selection:text-white">
       {/* Cinematic ambient background */}
@@ -121,6 +171,15 @@ export default function App() {
 
       {/* Top Header */}
       <Navbar threadId={threadId} onNewThread={handleNewThread} />
+
+      <div className="relative z-20 flex justify-end px-6">
+        <button
+          onClick={handleLogout}
+          className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white hover:bg-white/10"
+        >
+          Logout
+        </button>
+      </div>
 
       {/* Main Page Content */}
       <main className="relative z-10 mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24">

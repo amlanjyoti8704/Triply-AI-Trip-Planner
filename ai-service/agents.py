@@ -6,6 +6,7 @@ Each agent node updates the shared TravelState and can be streamed.
 """
 
 import os
+import json
 from typing import TypedDict, Annotated
 import operator
 
@@ -48,6 +49,7 @@ class TravelState(TypedDict):
     flight_results: str
     hotel_results: str
     itinerary: str
+    final_plan: dict
     llm_calls: int
 
 
@@ -108,38 +110,124 @@ Please include:
     }
 
 
+
 def final_agent(state: TravelState):
-    """Combine all results into a polished final travel plan with flight and train choices."""
+    """Combine agent research into a structured JSON travel plan for frontend rendering."""
+
     final_prompt = f"""
-Generate a comprehensive, well-organized final travel plan that combines all the information below.
+    Create a comprehensive travel plan using the research below.
 
-Format it with clear sections:
-1. Trip Overview
-2. Transportation: Flights & Train Options (Provide a clear side-by-side comparison of Flights vs. Trains with approximate fares, travel times, and routes so the user can choose their preferred travel mode)
-3. Hotel Recommendations
-4. Day-by-Day Itinerary
-5. Budget Summary (Provide budget breakdowns for both flight-based and train-based travelers)
-6. Travel Tips
+    Return ONLY one valid JSON object. Do not use Markdown fences or add text outside JSON.
 
-Transit Details (Flights & Trains):
-{state['flight_results']}
+    Use exactly this structure:
 
-Hotels:
-{state['hotel_results']}
+    {{
+    "trip_overview": {{
+        "destination": "string",
+        "duration": "string",
+        "travelers": "string",
+        "summary": "string"
+    }},
+    "transportation": {{
+        "flights": [
+        {{
+            "airline": "string",
+            "route": "string",
+            "departure": "string",
+            "arrival": "string",
+            "price": "string",
+            "booking_url": "string"
+        }}
+        ],
+        "trains": [
+        {{
+            "name": "string",
+            "route": "string",
+            "duration": "string",
+            "price": "string",
+            "booking_url": "string"
+        }}
+        ],
+        "recommendation": "string"
+    }},
+    "hotels": [
+        {{
+        "name": "string",
+        "location": "string",
+        "price": "string",
+        "rating": "string",
+        "amenities": ["string"],
+        "booking_url": "string"
+        }}
+    ],
+    "itinerary": [
+        {{
+        "day": 1,
+        "title": "string",
+        "activities": ["string"],
+        "estimated_cost": "string"
+        }}
+    ],
+    "budget": {{
+        "flight_based": "string",
+        "train_based": "string",
+        "currency": "INR"
+    }},
+    "travel_tips": ["string"]
+    }}
 
-Itinerary:
-{state['itinerary']}
+    Rules:
+    - Use the supplied research; do not invent real flight schedules, prices, hotel availability or booking URLs.
+    - Use "Not available" when a detail is missing.
+    - Use empty arrays when no reliable options are found.
+    - Keep estimated costs clearly identified as estimates.
+    - Adapt the itinerary to the user's requested destination and duration.
+    - Include both flight and train options when relevant.
+    - Return valid JSON with the exact keys and types shown above.
 
-Original request: {state['user_query']}
-"""
+    TRANSIT RESEARCH:
+    {state['flight_results']}
+
+    HOTEL RESEARCH:
+    {state['hotel_results']}
+
+    ITINERARY RESEARCH:
+    {state['itinerary']}
+
+    ORIGINAL USER REQUEST:
+    {state['user_query']}
+    """
+
     response = llm.invoke([
-        SystemMessage(content="You are a senior travel consultant. Produce a polished, comprehensive travel plan featuring full flight and train choices."),
+        SystemMessage(
+            content="You are a travel planning data assistant. Return accurate, structured JSON only."
+        ),
         HumanMessage(content=final_prompt),
     ])
+
+    # Extracts the JSON object from the LLM response and validates its syntax.
+    content = response.content.strip()
+
+    if content.startswith("```"):
+        content = content.split("\n", 1)[1]
+        content = content.rsplit("```", 1)[0].strip()
+
+    start = content.find("{")
+    end = content.rfind("}") + 1
+
+    if start == -1 or end <= start:
+        raise ValueError("Final agent did not return a valid JSON object.")
+
+    final_plan = json.loads(content[start:end])
+
     return {
-        "messages": [response],
+        "final_plan": final_plan,
+        "messages": [
+            AIMessage(content=json.dumps(final_plan, ensure_ascii=False))
+        ],
         "llm_calls": state.get("llm_calls", 0) + 1,
     }
+
 
 
 from langgraph.checkpoint.memory import MemorySaver
