@@ -210,6 +210,10 @@ async def plan_trip(request: PlanRequest):
     )
 
 
+# Expose top-level `app` for Vercel FastAPI entrypoint detection
+app = fastapi_app
+
+
 # ── Entry point ──────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
