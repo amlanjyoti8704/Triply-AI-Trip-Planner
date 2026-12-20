@@ -30,7 +30,7 @@ const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
 
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://localhost:3000"],
+    origin: ["https://triply-ai-trip-planner-kappa.vercel.app","http://localhost:5173", "http://localhost:3000"],
     credentials: true,
   })
 );
