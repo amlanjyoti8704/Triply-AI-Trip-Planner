@@ -128,7 +128,6 @@ export default function AgentPipeline({ agentStatuses, visible }) {
             >
               {/* Header bar */}
               <div
-                onClick={() => (isComplete ? toggleExpand(agentKey) : null)}
                 className={`p-4 flex items-center justify-between gap-3 ${isComplete ? "cursor-pointer hover:bg-white/[0.02]" : ""} transition-colors`}
               >
                 <div className="flex items-center gap-3">
@@ -174,11 +173,12 @@ export default function AgentPipeline({ agentStatuses, visible }) {
                     </span>
                   )}
 
-                  {isComplete && (
-                    <button className="text-text-muted hover:text-white p-0.5 transition-colors">
+                  {/* // uncommenting the below line will make the agents collapsible if you click them */}
+                  {/* {isComplete && (
+                    <button onClick={() => toggleExpand(agentKey)} className="text-text-muted hover:text-white p-0.5 transition-colors">
                       {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                     </button>
-                  )}
+                  )} */}
                 </div>
               </div>
 
