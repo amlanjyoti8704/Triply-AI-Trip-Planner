@@ -164,15 +164,6 @@ export default function App() {
       {/* Top Header */}
       <Navbar threadId={threadId} onNewThread={handleNewThread} />
 
-      <div className="relative z-20 flex justify-end px-6">
-        <button
-          onClick={handleLogout}
-          className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white hover:bg-white/10"
-        >
-          Logout
-        </button>
-      </div>
-
       {/* Main Page Content */}
       <main className="relative z-10 mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24">
         {/* Hero Section */}
