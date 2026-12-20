@@ -16,6 +16,12 @@
   },
   "rewrites": [
     {
+        "source": "/ai/(.*)",
+        "destination": {
+            "service": "ai-service"
+        }
+    },
+    {
       "source": "/api/(.*)",
       "destination": {
         "service": "server"
