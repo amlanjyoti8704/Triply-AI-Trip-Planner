@@ -183,7 +183,7 @@ export default function AgentPipeline({ agentStatuses, visible }) {
               </div>
 
               {/* Expandable content */}
-              {isComplete && isExpanded && data && (
+              {/* {isComplete && isExpanded && data && (
                 <div className="border-t border-white/[0.04] bg-dark-950/60 p-4">
                   {agentKey === "flight_agent" && <FlightRenderer rawData={data} />}
                   {agentKey === "hotel_agent" && <HotelRenderer rawData={data} />}
@@ -193,7 +193,7 @@ export default function AgentPipeline({ agentStatuses, visible }) {
                     </div>
                   )}
                 </div>
-              )}
+              )} */}
             </div>
           );
         })}
