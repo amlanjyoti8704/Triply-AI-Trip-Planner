@@ -14,11 +14,12 @@ const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const path = require("path");
-const travelRoutes = require("./routes/travel");
 
-// Support root .env or server/.env
+// Load environment variables before importing modules that use them.
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 dotenv.config();
+
+const travelRoutes = require("./routes/travel");
 
 const app = express();
 const PORT = process.env.EXPRESS_PORT || 3001;
