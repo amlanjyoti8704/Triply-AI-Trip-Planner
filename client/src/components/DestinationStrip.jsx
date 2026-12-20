@@ -78,10 +78,10 @@ export default function DestinationStrip({ onSelect }) {
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-400 mb-1">
+          {/* <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-400 mb-1">
             <Sparkles className="h-4 w-4" />
             <span>Curated Escapes</span>
-          </div>
+          </div> */}
           <h3 className="text-2xl font-black text-white tracking-tight">
             Featured Destinations
           </h3>
@@ -119,10 +119,10 @@ export default function DestinationStrip({ onSelect }) {
 
             {/* Top Meta Chip */}
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-dark-950/60 px-2.5 py-1 text-[0.65rem] font-bold text-white backdrop-blur-md shadow-md">
+              {/* <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-dark-950/60 px-2.5 py-1 text-[0.65rem] font-bold text-white backdrop-blur-md shadow-md">
                 <span>{dest.flag}</span>
                 <span>{dest.tag}</span>
-              </span>
+              </span> */}
 
               <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md opacity-0 group-hover:opacity-100 transition-all duration-300 scale-75 group-hover:scale-100 shadow-md">
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -140,7 +140,7 @@ export default function DestinationStrip({ onSelect }) {
 
               <div className="flex items-center justify-between text-[0.68rem] text-text-secondary pt-2 border-t border-white/10">
                 <span className="font-semibold text-white/90">{dest.duration}</span>
-                <span className="text-amber-300 font-bold">{dest.estBudget}</span>
+                <span className="text-emerald-200 font-bold">{dest.estBudget}</span>
               </div>
             </div>
           </button>

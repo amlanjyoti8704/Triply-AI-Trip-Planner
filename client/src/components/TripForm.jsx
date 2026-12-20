@@ -2,23 +2,23 @@ import { useState } from "react";
 import { Sparkles, Clock, Compass, X, ArrowRight } from "lucide-react";
 
 const VIBES = [
-  { id: "adventure", label: "🧗 Adventure", append: "focus on outdoor adventures and hiking" },
-  { id: "romantic", label: "💍 Romantic", append: "romantic ambiance with scenic views and candlelit dinners" },
-  { id: "leisure", label: "🌴 Relaxing", append: "laid-back relaxation, tranquil beaches and serene cafes" },
-  { id: "family", label: "👨‍👩‍👧 Family", append: "kid-friendly attractions, family suites and comfortable transit" },
-  { id: "budget", label: "🎒 Budget", append: "budget-friendly stays, public transit and street food gems" },
-  { id: "luxury", label: "✨ Luxury", append: "5-star luxury boutique hotels, private transfers and fine dining" },
-  { id: "culinary", label: "🍜 Culinary", append: "food tour with local culinary hotspots, wine tastings and markets" },
+  { id: "adventure", label: "Adventure", append: "focus on outdoor adventures and hiking" },
+  { id: "romantic", label: "Romantic", append: "romantic ambiance with scenic views and candlelit dinners" },
+  { id: "leisure", label: "Relaxing", append: "laid-back relaxation, tranquil beaches and serene cafes" },
+  { id: "family", label: "Family", append: "kid-friendly attractions, family suites and comfortable transit" },
+  { id: "budget", label: "Budget", append: "budget-friendly stays, public transit and street food gems" },
+  { id: "luxury", label: "Luxury", append: "5-star luxury boutique hotels, private transfers and fine dining" },
+  { id: "culinary", label: "Culinary", append: "food tour with local culinary hotspots, wine tastings and markets" },
 ];
 
 const DURATIONS = ["3 Days", "5 Days", "7 Days", "10 Days", "14 Days"];
 
 const QUICK_PROMPTS = [
-  { label: "🇯🇵 7-day Japan under ₹2L", query: "Plan a complete 7-day Japan trip to Tokyo & Kyoto with flights from Delhi, boutique hotels, and day trips under ₹2 lakhs" },
-  { label: "🇫🇷 5-day Romantic Paris", query: "5-day romantic Paris getaway exploring the Louvre, Eiffel Tower, cafes and boutique hotels for a couple" },
-  { label: "🇦🇪 Luxury Dubai Weekend", query: "4-day luxury Dubai weekend trip with Burj Khalifa, desert safari and private beach clubs" },
-  { label: "🇮🇩 10-day Bali Adventure", query: "10-day Bali trip covering Ubud rice terraces, Canggu surf spots, temples and Nusa Penida boat tour" },
-  { label: "🇨🇭 Swiss Alps Rail Tour", query: "7-day scenic Swiss Alps winter vacation including Glacier Express, Zermatt Matterhorn and cozy ski chalets" },
+  { label: "7-day Japan under ₹2L", query: "Plan a complete 7-day Japan trip to Tokyo & Kyoto with flights from Delhi, boutique hotels, and day trips under ₹2 lakhs" },
+  { label: "5-day Romantic Paris", query: "5-day romantic Paris getaway exploring the Louvre, Eiffel Tower, cafes and boutique hotels for a couple" },
+  { label: "Luxury Dubai Weekend", query: "4-day luxury Dubai weekend trip with Burj Khalifa, desert safari and private beach clubs" },
+  { label: "10-day Bali Adventure", query: "10-day Bali trip covering Ubud rice terraces, Canggu surf spots, temples and Nusa Penida boat tour" },
+  { label: "Swiss Alps Rail Tour", query: "7-day scenic Swiss Alps winter vacation including Glacier Express, Zermatt Matterhorn and cozy ski chalets" },
 ];
 
 export default function TripForm({ onSubmit, onAbort, isLoading, externalQuery, threadId }) {
@@ -64,7 +64,7 @@ export default function TripForm({ onSubmit, onAbort, isLoading, externalQuery, 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-5 border-b border-white/[0.08]">
           <div>
             <div className="flex items-center gap-2">
-              <Compass className="h-5 w-5 text-brand-400" />
+              {/* <Compass className="h-5 w-5 text-brand-400" /> */}
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                 Craft Your Custom Itinerary
               </h2>
@@ -80,7 +80,7 @@ export default function TripForm({ onSubmit, onAbort, isLoading, externalQuery, 
           {/* Duration Selector */}
           <div>
             <div className="flex items-center gap-1.5 text-xs font-bold text-text-muted uppercase tracking-wider mb-2">
-              <Clock className="h-3.5 w-3.5 text-brand-400" />
+              {/* <Clock className="h-3.5 w-3.5 text-brand-400" /> */}
               <span>Trip Duration</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -104,7 +104,7 @@ export default function TripForm({ onSubmit, onAbort, isLoading, externalQuery, 
           {/* Travel Style Selector */}
           <div>
             <div className="flex items-center gap-1.5 text-xs font-bold text-text-muted uppercase tracking-wider mb-2">
-              <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
+              {/* <Sparkles className="h-3.5 w-3.5 text-cyan-400" /> */}
               <span>Travel Style & Vibe</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">

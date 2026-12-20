@@ -27,6 +27,31 @@ export default function App() {
 
   const abortRef = useRef(null);
 
+  // Restores the existing Supabase session and listens for login/logout changes.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Initializes the LangGraph memory thread using the authenticated user's unique Supabase ID.
+  useEffect(() => {
+    if (user?.id) {
+      setThreadId(user.id);
+    }
+  }, [user?.id]);
+
+
   const handleAbort = () => {
     if (abortRef.current) {
       abortRef.current();

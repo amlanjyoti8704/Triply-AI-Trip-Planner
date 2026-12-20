@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plane, Sparkles, Menu, X, ExternalLink, RefreshCw } from "lucide-react";
+import { supabase } from "../lib/supabase.js";
 
 function GithubIcon({ className = "h-4 w-4" }) {
   return (
@@ -11,6 +12,15 @@ function GithubIcon({ className = "h-4 w-4" }) {
 
 export default function Navbar({ threadId, onNewThread }) {
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Signs the current user out and lets the auth listener update the application state.
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      setError(error.message);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full bg-dark-950/80 backdrop-blur-xl border-b border-white/[0.08] shadow-lg shadow-black/40">
@@ -50,7 +60,7 @@ export default function Navbar({ threadId, onNewThread }) {
         {/* Right Actions */}
         <div className="hidden sm:flex items-center gap-3">
           {/* Session Indicator Pill */}
-          {threadId && (
+          {/* {threadId && (
             <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-dark-900/60 px-2.5 py-1">
               <span className="text-[0.62rem] font-bold text-text-muted uppercase tracking-wider">Session:</span>
               <span className="text-xs font-mono font-semibold text-cyan-300">{threadId}</span>
@@ -65,13 +75,14 @@ export default function Navbar({ threadId, onNewThread }) {
                 </button>
               )}
             </div>
-          )}
+          )} */}
+
 
           <a
             href="https://github.com/amlanjyoti8704/Triply-AI-Trip-Planner"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-text-secondary transition-all duration-200 hover:border-white/20 hover:bg-white/[0.08] hover:text-white no-underline"
+            className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 font-semibold text-text-secondary transition-all duration-200 hover:border-white/20 hover:bg-white/[0.08] hover:text-white no-underline"
           >
             <GithubIcon className="h-3.5 w-3.5" />
             <span>GitHub</span>
@@ -80,11 +91,19 @@ export default function Navbar({ threadId, onNewThread }) {
 
           <a
             href="#trip-builder"
-            className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-brand-600/30 transition-all duration-200 hover:shadow-brand-500/40 hover:brightness-110 no-underline"
+            className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 px-3.5 py-1.5 font-bold text-white shadow-md shadow-brand-600/30 transition-all duration-200 hover:shadow-brand-500/40 hover:brightness-110 no-underline"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>Plan Itinerary</span>
           </a>
+
+          {/* logout */}
+          <button
+            onClick={handleLogout}
+            className="rounded-xl bg-accent-rose relative z-20 flex justify-end border border-white/10 px-4 py-2 text-sm text-white hover:bg-white/10"
+          >
+            Logout
+          </button> 
         </div>
 
         {/* Mobile menu button */}
